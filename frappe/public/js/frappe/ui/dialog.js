@@ -20,7 +20,8 @@ frappe.ui.Dialog = class Dialog extends frappe.ui.FieldGroup {
 				animate: true,
 				size: null,
 				auto_make: true,
-				centered: false,
+				// centred like frappe-ui's Dialog; pass false to open near the top
+				centered: true,
 				keep_grid_form_open: false,
 				// on a phone, show as a frappe.ui.BottomSheet (static and minimizable dialogs
 				// stay dialogs); set the actions before show()
@@ -48,9 +49,7 @@ frappe.ui.Dialog = class Dialog extends frappe.ui.FieldGroup {
 
 		this.wrapper = this.$wrapper.find(".modal-dialog").get(0);
 		if (this.centered) $(this.wrapper).addClass("modal-dialog-centered");
-		if (this.size == "small") $(this.wrapper).addClass("modal-sm");
-		else if (this.size == "large") $(this.wrapper).addClass("modal-lg");
-		else if (this.size == "extra-large") $(this.wrapper).addClass("modal-xl");
+		this.set_size(this.size);
 
 		this.make_head();
 		this.modal_body = this.$wrapper.find(".modal-body");
@@ -139,10 +138,12 @@ frappe.ui.Dialog = class Dialog extends frappe.ui.FieldGroup {
 				$(document).off("focusin.modal");
 				if (!me.sheet) me.focus_on_first_input();
 				me.hide_scrollbar(true);
+				me.watch_scroll_shadows();
 				me.on_page_show && me.on_page_show();
 				$(document).trigger("frappe.ui.Dialog:shown");
 			})
 			.on("scroll", function () {
+				me.update_scroll_shadows();
 				var $input = $("input:focus");
 				if (
 					$input.length &&
@@ -175,6 +176,42 @@ frappe.ui.Dialog = class Dialog extends frappe.ui.FieldGroup {
 			},
 			true // capture phase
 		);
+	}
+
+	/**
+	 * Sets the dialog width. Takes frappe-ui's names (sm 384, md 448, xl 576,
+	 * 3xl 768, 6xl 1152) or the older ones ("small" = md, "large" = 3xl,
+	 * "extra-large" = 6xl). Empty means the default, xl.
+	 * @param {string} [size]
+	 */
+	set_size(size) {
+		const name = frappe.ui.Dialog.SIZES[size || ""] || "xl";
+		this.size = size || "";
+		this.wrapper.dataset.size = name;
+		// the Bootstrap classes stay for older CSS that targets them
+		$(this.wrapper)
+			.toggleClass("modal-sm", name === "md")
+			.toggleClass("modal-lg", name === "3xl")
+			.toggleClass("modal-xl", name === "6xl");
+	}
+
+	// soft shadows on the sticky header and footer while content is hidden under them
+	update_scroll_shadows() {
+		const modal = this.$wrapper?.[0];
+		const content = modal?.querySelector(".modal-content");
+		if (!content) return;
+		const top = modal.scrollTop > 0;
+		const more = modal.scrollTop + modal.clientHeight < modal.scrollHeight - 1;
+		content.toggleAttribute("data-scrolled", top && !this.is_minimized);
+		content.toggleAttribute("data-more", more && !this.is_minimized);
+	}
+
+	watch_scroll_shadows() {
+		this.update_scroll_shadows();
+		if (this._scroll_observer || !window.ResizeObserver) return;
+		this._scroll_observer = new ResizeObserver(() => this.update_scroll_shadows());
+		this._scroll_observer.observe(this.$wrapper[0]);
+		this._scroll_observer.observe(this.$wrapper.find(".modal-content")[0]);
 	}
 
 	set_modal_size() {
@@ -453,6 +490,7 @@ frappe.ui.Dialog = class Dialog extends frappe.ui.FieldGroup {
 		let modal = this.$wrapper.closest(".modal").toggleClass("modal-minimize");
 		modal.attr("tabindex") ? modal.removeAttr("tabindex") : modal.attr("tabindex", -1);
 		this.is_minimized = !this.is_minimized;
+		this.update_scroll_shadows();
 		const icon = this.is_minimized ? "expand" : "collapse";
 		this.get_minimize_btn().html(frappe.utils.icon(icon));
 		this.on_minimize_toggle && this.on_minimize_toggle(this.is_minimized);
@@ -486,4 +524,17 @@ frappe.ui.hide_open_dialog = () => {
 			cur_dialog.toggle_minimize();
 		}
 	}
+};
+
+// frappe-ui size names, plus Frappe's older names for the same widths
+frappe.ui.Dialog.SIZES = {
+	"": "xl",
+	sm: "sm",
+	md: "md",
+	xl: "xl",
+	"3xl": "3xl",
+	"6xl": "6xl",
+	small: "md",
+	large: "3xl",
+	"extra-large": "6xl",
 };

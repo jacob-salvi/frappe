@@ -65,6 +65,40 @@ frappe.pages["component-explorer"].on_page_load = function (wrapper) {
 			frappe.ui.toast({ message: __('Create "{0}"', [query || __("new")]) }),
 	};
 
+	// Dialog examples: open one, optionally with a line of text in the body
+	function explorer_dialog(opts, text) {
+		const d = new frappe.ui.Dialog({
+			primary_action: opts.primary_action_label ? () => d.hide() : undefined,
+			secondary_action: opts.secondary_action_label ? () => d.hide() : undefined,
+			...opts,
+		});
+		if (text) d.$body.append($("<p>").addClass("text-p-base text-ink-gray-7").text(text));
+		d.show();
+		return d;
+	}
+	const TODO_DIALOG = {
+		title: __("Add to ToDo"),
+		fields: [
+			{
+				label: __("Assign To"),
+				fieldname: "assign_to",
+				fieldtype: "Data",
+				reqd: 1,
+				default: "Priya Raman",
+			},
+			{ label: __("Complete By"), fieldname: "date", fieldtype: "Date" },
+			{
+				label: __("Priority"),
+				fieldname: "priority",
+				fieldtype: "Select",
+				options: ["Low", "Medium", "High"],
+				default: "Medium",
+			},
+			{ label: __("Comment"), fieldname: "comment", fieldtype: "Small Text" },
+		],
+		primary_action_label: __("Add"),
+	};
+
 	const COMPONENTS = {
 		Combobox: {
 			helper: "frappe.ui.combobox",
@@ -1945,6 +1979,175 @@ frappe.pages["component-explorer"].on_page_load = function (wrapper) {
 									icon: "external-link",
 								},
 							],
+						},
+					],
+				},
+			],
+		},
+		Dialog: {
+			helper: "new frappe.ui.Dialog",
+			preview_label: __("Open dialog"),
+			html: (opts) => "",
+			groups: [
+				{
+					title: __("Sizes (sm for messages, xl is the default)"),
+					items: [
+						["sm", "384px · confirm, prompt, msgprint"],
+						["md", '448px · was "small"'],
+						["xl", "576px · the default"],
+						["3xl", '768px · was "large"'],
+						["6xl", '1152px · was "extra-large"'],
+					].map(([size, note]) => ({
+						__label: size,
+						__code: `new frappe.ui.Dialog({ title: "Rename", size: "${size}" })`,
+						__run: () => explorer_dialog({ title: __("Rename"), size }, note),
+					})),
+				},
+				{
+					title: __("Confirm: say what Yes does"),
+					items: [
+						{
+							__label: __("Yes / No (default)"),
+							__code: 'frappe.confirm("Cancel SINV-2026-00042?", () => {})',
+							__run: () =>
+								frappe.confirm(__("Permanently cancel SINV-2026-00042?"), () =>
+									frappe.ui.toast({ message: __("Cancelled") })
+								),
+						},
+						{
+							__label: __("Own button labels"),
+							__note: "the 4th and 5th arguments name the buttons",
+							__code: 'frappe.confirm(message, on_yes, on_no, "Cancel invoice", "Don\'t cancel")',
+							__run: () =>
+								frappe.confirm(
+									__(
+										"It stays in the list marked Cancelled and its ledger entries are reversed."
+									),
+									() => frappe.ui.toast({ message: __("Cancelled") }),
+									null,
+									__("Cancel invoice"),
+									__("Don't cancel")
+								),
+						},
+						{
+							__label: __("Warn (can't be undone)"),
+							__code: 'frappe.warn("Discard unsaved report?", message, () => {}, "Discard", false, "Keep editing")',
+							__run: () =>
+								frappe.warn(
+									__("Discard unsaved report?"),
+									__(
+										"You have changed columns and filters on this report. Leaving now throws those changes away."
+									),
+									() => frappe.ui.toast({ message: __("Discarded") }),
+									__("Discard"),
+									false,
+									__("Keep editing")
+								),
+						},
+					],
+				},
+				{
+					title: __("Prompt and messages"),
+					items: [
+						{
+							__label: __("Prompt"),
+							__code: 'frappe.prompt("Report name", (v) => {}, "Name this report", "Save report")',
+							__run: () =>
+								frappe.prompt(
+									__("Report name"),
+									() =>
+										frappe.ui.toast({ message: __("Saved"), type: "success" }),
+									__("Name this report"),
+									__("Save report")
+								),
+						},
+						{
+							__label: __("Message"),
+							__code: 'frappe.msgprint("You were logged out after 6 hours.", "Session expired")',
+							__run: () =>
+								frappe.msgprint(
+									__("You were logged out after 6 hours of inactivity."),
+									__("Session expired")
+								),
+						},
+						{
+							__label: __("Traceback (opens at 3xl)"),
+							__note: "a message with <pre> or a table sizes itself to 3xl",
+							__code: 'frappe.msgprint("<pre>Traceback ...</pre>", "Server error")',
+							__run: () =>
+								frappe.msgprint(
+									`<pre>${frappe.utils.escape_html(
+										'Traceback (most recent call last):\n  File "apps/frappe/frappe/app.py", line 115, in application\n    response = frappe.api.handle(request)\n  File "apps/erpnext/erpnext/accounts/doctype/sales_invoice/sales_invoice.py", line 412, in validate\n    self.validate_qty()\nfrappe.exceptions.ValidationError: Qty must be greater than 0'
+									)}</pre>`,
+									__("Server error")
+								),
+						},
+					],
+				},
+				{
+					title: __("Forms"),
+					items: [
+						{
+							__label: __("Fields"),
+							__code: 'new frappe.ui.Dialog({ title: "Add to ToDo", fields, primary_action_label: "Add" })',
+							__run: () => explorer_dialog(TODO_DIALOG),
+						},
+						{
+							__label: __("Alert inside"),
+							__code: 'd.set_alert("Changes apply to 24 selected documents.")',
+							__run: () => {
+								const d = explorer_dialog({
+									title: __("Bulk Edit"),
+									fields: [
+										{
+											label: __("Field"),
+											fieldname: "field",
+											fieldtype: "Select",
+											options: ["Status", "Territory"],
+											default: "Status",
+										},
+										{
+											label: __("Value"),
+											fieldname: "value",
+											fieldtype: "Select",
+											options: ["Open", "Closed"],
+											default: "Closed",
+										},
+									],
+									primary_action_label: __("Update"),
+									secondary_action_label: __("Cancel"),
+								});
+								d.set_alert(__("Changes will apply to 24 selected documents."));
+							},
+						},
+						{
+							__label: __("Long, scrolls"),
+							__note: "a soft shadow shows on the header and footer while content is under them",
+							__code: 'new frappe.ui.Dialog({ title: "New Item", fields: [/* many */] })',
+							__run: () =>
+								explorer_dialog({
+									title: __("New Item"),
+									fields: Array.from({ length: 14 }, (_, i) => ({
+										label: __("Field {0}", [i + 1]),
+										fieldname: `f${i}`,
+										fieldtype: "Data",
+									})),
+									primary_action_label: __("Save"),
+								}),
+						},
+						{
+							__label: __("Minimizable"),
+							__code: 'new frappe.ui.Dialog({ title: "New Email", minimizable: true })',
+							__run: () =>
+								explorer_dialog(
+									{
+										title: __("Re: Delivery delay for PO-2026-0091"),
+										minimizable: true,
+										size: "3xl",
+										primary_action_label: __("Send"),
+									},
+									__("Minimize it with the button next to close.")
+								),
 						},
 					],
 				},

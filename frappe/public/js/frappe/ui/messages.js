@@ -36,6 +36,7 @@ frappe.confirm = function (
 ) {
 	var d = new frappe.ui.Dialog({
 		title: __("Confirm", null, "Title of confirmation dialog"),
+		size: "sm",
 		primary_action_label: __(primary_label || "Yes", null, "Approve confirmation dialog"),
 		primary_action: () => {
 			confirm_action && confirm_action();
@@ -74,6 +75,7 @@ frappe.warn = function (
 	const d = new frappe.ui.Dialog({
 		title: title,
 		indicator: "red",
+		size: "sm",
 		primary_action_label: primary_label,
 		primary_action: () => {
 			if (proceed_action) proceed_action();
@@ -114,6 +116,8 @@ frappe.prompt = function (fields, callback, title, primary_label) {
 	var d = new frappe.ui.Dialog({
 		fields: fields,
 		title: title || __("Enter Value", null, "Title of prompt dialog"),
+		// a short prompt is a message-sized dialog; one with columns keeps its auto size
+		size: fields.some((f) => f.fieldtype === "Column Break") ? null : "sm",
 	});
 	d.set_primary_action(
 		primary_label || __("Submit", null, "Primary action of prompt dialog"),
@@ -193,6 +197,7 @@ frappe.msgprint = function (msg, title, is_minimizable, re_route) {
 	if (!frappe.msg_dialog) {
 		frappe.msg_dialog = new frappe.ui.Dialog({
 			title: __("Message"),
+			size: "sm",
 			onhide: function () {
 				if (frappe.msg_dialog.custom_onhide) {
 					frappe.msg_dialog.custom_onhide();
@@ -315,6 +320,11 @@ frappe.msgprint = function (msg, title, is_minimizable, re_route) {
 
 	frappe.msg_dialog.msg_area.append(message);
 
+	// the dialog is reused, so size it per message: a sentence is sm, a
+	// traceback or table needs room (3xl), and callers can still ask for wide
+	const roomy = frappe.msg_dialog.msg_area.find("pre, table").length;
+	frappe.msg_dialog.set_size(roomy ? "3xl" : data.wide ? "xl" : "sm");
+
 	// make msgprint always appear on top
 	frappe.msg_dialog.$wrapper.css("z-index", 2000);
 	frappe.msg_dialog.show();
@@ -384,6 +394,7 @@ frappe.show_progress = (title, count, total = 100, description, hide_on_completi
 	} else {
 		dialog = new frappe.ui.Dialog({
 			title: title,
+			size: "sm",
 		});
 		dialog.progress = $(`<div>
 			<div class="progress">

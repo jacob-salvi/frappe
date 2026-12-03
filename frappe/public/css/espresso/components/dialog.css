@@ -1,0 +1,198 @@
+/* Espresso Dialog — the look of every Frappe modal (frappe.get_modal, so
+ * frappe.ui.Dialog, confirm, warn, prompt and msgprint all get it), matched
+ * to frappe-ui's Dialog. Bootstrap's modal still does opening, closing,
+ * focus and Escape; this file only styles it.
+ *
+ * Markup (from frappe.get_modal):
+ *   <div class="modal es-dialog">
+ *     <div class="modal-dialog" data-size="xl">
+ *       <div class="modal-content" data-scrolled data-more>   (set while scrolling)
+ *         <div class="modal-header">title, minimize, close</div>
+ *         <div class="modal-body">...</div>
+ *         <div class="modal-footer">custom actions | secondary, primary</div>
+ *
+ * Sizes (frappe-ui names, FF names in brackets):
+ *   sm 384  — confirm, warn, prompt, msgprint, progress
+ *   md 448  ("small")
+ *   xl 576  (default)
+ *   3xl 768 ("large")
+ *   6xl 1152 ("extra-large")
+ *
+ * FF-only, kept on purpose: dialogs can be long forms, so the header and
+ * footer stay sticky and show a soft shadow only while content is scrolled
+ * under them. Minimize stays (frappe-ui has no equivalent). */
+
+.modal.es-dialog .modal-dialog {
+    --es-dlg-width: 576px;
+    --es-dlg-pad: calc(var(--spacing) * 6);
+
+    width: auto;
+    max-width: var(--es-dlg-width);
+    margin-inline: auto;
+}
+
+.modal.es-dialog .modal-dialog[data-size="sm"] { --es-dlg-width: 384px; }
+.modal.es-dialog .modal-dialog[data-size="md"] { --es-dlg-width: 448px; }
+.modal.es-dialog .modal-dialog[data-size="xl"] { --es-dlg-width: 576px; }
+.modal.es-dialog .modal-dialog[data-size="3xl"] { --es-dlg-width: 768px; }
+.modal.es-dialog .modal-dialog[data-size="6xl"] { --es-dlg-width: 1152px; }
+
+@media (max-width: 575.98px) {
+    .modal.es-dialog .modal-dialog {
+        --es-dlg-pad: calc(var(--spacing) * 4);
+        max-width: none;
+        margin-inline: calc(var(--spacing) * 2);
+    }
+}
+
+/* ---- frame: no border, frappe-ui radius and elevation ---- */
+.modal.es-dialog .modal-content {
+    border: 0;
+    border-radius: var(--radius-7);
+    background: var(--surface-modal, var(--surface-base));
+    box-shadow: var(--shadow-2xl);
+}
+
+/* ---- header: title only, no line ---- */
+.modal.es-dialog .modal-header {
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 5) var(--es-dlg-pad) 0;
+    border-bottom: 0;
+    border-radius: var(--radius-7) var(--radius-7) 0 0;
+    transition: box-shadow 150ms ease;
+}
+
+.modal.es-dialog .modal-header .title-section {
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+    min-height: calc(var(--spacing) * 7);
+}
+
+.modal.es-dialog .modal-header .modal-title {
+    max-width: none;
+    margin: 0;
+    color: var(--ink-gray-9);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-semibold, 600);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+}
+
+/* close and minimize: two ghost buttons of one size, 4px apart */
+.modal.es-dialog .modal-header .modal-actions {
+    gap: var(--spacing);
+    margin: 0 calc(var(--spacing) * -1.5) 0 0;
+    flex-shrink: 0;
+}
+
+.modal.es-dialog .modal-header .modal-actions .es-button {
+    padding: 0;
+    width: calc(var(--spacing) * 7);
+    height: calc(var(--spacing) * 7);
+}
+
+.modal.es-dialog .modal-header .modal-actions .es-button .icon {
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+}
+
+/* ---- body: one 24px gap under the title ---- */
+.modal.es-dialog .modal-body {
+    padding: var(--es-dlg-pad);
+}
+
+/* sections are separated by space, not lines */
+.modal.es-dialog .modal-body .form-section {
+    padding: 0;
+}
+
+.modal.es-dialog .modal-body .form-section:not(:first-child),
+.modal.es-dialog .modal-body .form-section.hide-border:not(:first-child) {
+    border-top: 0 !important; /* beats modal.scss's .hide-border rule */
+    padding-top: calc(var(--spacing) * 5) !important;
+}
+
+/* ---- footer: no line, buttons 8px apart ---- */
+.modal.es-dialog .modal-footer {
+    gap: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 4) var(--es-dlg-pad) calc(var(--spacing) * 6);
+    border-top: 0;
+    border-radius: 0 0 var(--radius-7) var(--radius-7);
+    transition: box-shadow 150ms ease;
+}
+
+.modal.es-dialog .modal-footer .standard-actions,
+.modal.es-dialog .modal-footer .custom-actions {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+}
+
+.modal.es-dialog .modal-footer .standard-actions {
+    margin-inline-start: auto;
+}
+
+.modal.es-dialog .modal-footer .standard-actions .es-button:not(:last-child) {
+    margin-right: 0;
+}
+
+/* ---- scroll: a soft shadow where content is hidden ---- */
+.modal.es-dialog .modal-content[data-scrolled] > .modal-header {
+    box-shadow: 0 8px 12px -10px rgb(0 0 0 / 0.18);
+}
+
+.modal.es-dialog .modal-content[data-more] > .modal-footer {
+    box-shadow: 0 -8px 12px -10px rgb(0 0 0 / 0.18);
+}
+
+/* ---- motion: fade and a small scale, as frappe-ui ---- */
+.modal.es-dialog.fade .modal-dialog {
+    transform: scale(0.98);
+    transition: transform 150ms ease;
+}
+
+.modal.es-dialog.show .modal-dialog {
+    transform: none;
+}
+
+/* ---- backdrop ---- */
+.modal-backdrop {
+    background-color: #000;
+}
+
+.modal-backdrop.show {
+    opacity: 0.27;
+}
+
+[data-theme="dark"] .modal-backdrop.show {
+    opacity: 0.72;
+}
+
+/* ---- minimized chips: same radius family, 8px apart ---- */
+.modal.es-dialog.modal-minimize .modal-dialog {
+    max-width: none;
+}
+
+.modal.es-dialog.modal-minimize .modal-header {
+    padding-bottom: calc(var(--spacing) * 3);
+    padding-top: calc(var(--spacing) * 3);
+}
+
+.modal.es-dialog.modal-minimize .modal-header .modal-title {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium, 500);
+}
+
+.modal.es-dialog.modal-minimize .modal-content {
+    border-radius: var(--radius-6) var(--radius-6) 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal.es-dialog.fade .modal-dialog,
+    .modal.es-dialog .modal-header,
+    .modal.es-dialog .modal-footer {
+        transition: none;
+    }
+}

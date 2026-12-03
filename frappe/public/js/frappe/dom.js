@@ -344,8 +344,8 @@ frappe.get_data_pill = (
 };
 
 frappe.get_modal = function (title, content) {
-	return $(`<div class="modal fade" style="overflow: auto;" tabindex="-1">
-		<div class="modal-dialog">
+	return $(`<div class="modal es-dialog fade" style="overflow: auto;" tabindex="-1">
+		<div class="modal-dialog" data-size="xl">
 			<div class="modal-content">
 				<div class="modal-header">
 					<div class="fill-width flex title-section">
