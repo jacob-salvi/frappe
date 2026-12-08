@@ -225,7 +225,7 @@ frappe.views.KanbanV2Page = class KanbanV2Page {
 		const rect = this.$container[0].getBoundingClientRect();
 		if (!rect) return;
 		const bottom_gap = 8;
-		const tab_bar = document.querySelector("frappe-mobile-nav.desk-mobile-nav");
+		const tab_bar = document.querySelector("es-bottom-bar.desk-mobile-nav");
 		const available = Math.max(
 			220,
 			Math.floor(
@@ -772,8 +772,9 @@ frappe.views.KanbanV2Page = class KanbanV2Page {
 			)
 			.slice(0, 4); // keep the header a single row
 
+		const fieldnames = dfs.map((df) => df.fieldname);
 		dfs.forEach((df) => {
-			page.add_field(this.quick_filter_config(df), this.$quick_filters);
+			page.add_field(this.quick_filter_config(df, fieldnames), this.$quick_filters);
 			this._quick_filter_fields.push(df.fieldname);
 		});
 
@@ -781,10 +782,15 @@ frappe.views.KanbanV2Page = class KanbanV2Page {
 	}
 
 	/** Mirrors the list view's standard filters. */
-	quick_filter_config(df) {
+	quick_filter_config(df, fieldnames = []) {
 		let fieldtype = df.fieldtype;
 		let condition = "=";
 		let options = df.options;
+		// without its DocType filter a Dynamic Link has nothing to search in
+		if (fieldtype === "Dynamic Link" && !fieldnames.includes(df.options)) {
+			fieldtype = "Data";
+			condition = "like";
+		}
 		if (
 			[
 				"Text",
@@ -1077,13 +1083,11 @@ frappe.views.KanbanV2Page = class KanbanV2Page {
 			},
 			async ({ board_name }) => {
 				const { name, owner, creation, modified, modified_by, ...fields } = this.board_doc;
-				const board = await frappe.xcall("frappe.client.insert", {
-					doc: {
-						...fields,
-						kanban_board_name: board_name,
-						is_standard: "No",
-						module: null,
-					},
+				const board = await frappe.db.insert({
+					...fields,
+					kanban_board_name: board_name,
+					is_standard: "No",
+					module: null,
 				});
 				frappe.set_route("List", this.doctype, "Kanban", board.name);
 			},
@@ -1376,6 +1380,10 @@ frappe.views.KanbanV2Page = class KanbanV2Page {
 			theme: this.hash_theme(tag),
 			size,
 			title: tag,
+		});
+		frappe.tags.load_colors().then(() => {
+			const style = frappe.tags.color_style(tag);
+			if (style) $badge.removeAttr("data-theme").attr("style", style);
 		});
 		return $badge[0];
 	}

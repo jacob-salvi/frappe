@@ -192,9 +192,7 @@ class Event(Document):
 		communication.subject = self.subject
 		communication.content = self.description if self.description else self.subject
 		communication.communication_date = self.starts_on
-		communication.sender = (
-			self.owner if self.owner in frappe.STANDARD_USERS else get_email_address(self.owner)
-		)
+		communication.sender = None if self.owner == "Guest" else get_email_address(self.owner)
 		communication.sender_full_name = get_fullname(self.owner)
 		communication.reference_doctype = self.doctype
 		communication.reference_name = self.name
@@ -263,7 +261,7 @@ class Event(Document):
 			sync_user_settings()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_attending_status(event_name: str, attendee: str, status: str):
 	event_doc = frappe.get_doc("Event", event_name)
 	caller = frappe.session.user
@@ -367,7 +365,7 @@ def send_event_digest():
 			)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 @http_cache(max_age=5 * 60, stale_while_revalidate=60 * 60)
 def get_events(
 	start: str | date,
